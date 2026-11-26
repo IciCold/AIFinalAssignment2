@@ -1,0 +1,96 @@
+- The binary labels features are kinda skewed, or should I say the proportions of the values is not equally distributed.
+=> Solution: maybe have to use stratified 
+
+Basic features comments:
+(decided from the table view in kaggle and visualizing graphs)
+
+age: continuous (kinda), can be easily bin into groups
+gender_encoded: class-encoded (0 , 1, 2)
+disability_flag: 0 / 1 (mostly 0s)
+international_student: 0 / 1 (mostly 0s)
+first generation: 0 / 1 (mostly 0s)
+socioeconomic_deprivation_index: continuous(kinda), can be easily bin into groups of 1s
+scholarship_holder: 0 / 1 (mostly 0s)
+tuition_up_to_date: 0 / 1 (mostly 0s)
+admission_grade: continuous (skewered)
+prior_qualification_grade: continuous (skewered almost the same distribution as admission_grade)
+prior_attempts: discrete
+gpa_score_avg: continuous
+
+gpa_score_trend: continuous and skewered
+pass_rate: continuous and skewered but can put into discrete
+first_assessment_score: continuous
+study_hours_per_week: continuous but can put into discrete
+study_load: continuous and skewered but can put into discrete
+attendance_rate: continuous and skewered
+lms_engagement score: continuous and skewered
+lms_active_days_ratio: continuous and skewered
+engagement_trend: continuous and skewered
+longest_inactivity_gap_days: discrete and skewered but can put into discrete
+submission_lateness_days: continuous? and skewered
+missed_submission_count: discrete and skewered but can put into discrete
+
+stress_level_scale: continuous but can make it discrete 
+anxiety_score: same
+depression_score: same
+burnout_score: same
+sleep_hours_per_day: same
+social_support_score: same
+academic_pressure_score: same
+extracurricular_participation: discrete and skewered
+
+at_risk: discrete
+stress_level_3class: discrete
+final_score_pct: continuous
+needs_help_score: continuous
+needs_help_band: string and discrete
+
+=> Mostly skewed => Trees algorithms, which reduce the complexity of preprocessing (converting into discrete bins)
+=> If using linear algorithms then might have to do feature transformations and scaling
+(RobustScaler) instead of StandardScaler
+
+If using tree-based models then no log transform needed.
+
+Converting 0.0 continuous values into discrete column (Yes/No) if spikes at 0.
+
+Removing redundant columns stablizes coefficients for linear algorithms not to change too drastically
+(Redudant columns = clustering columns, target leakage columns (if r is too high) )
+
+Algorithm selection = Linear / Non-linear
+Pearson correlation is high then linear should be enough.
+If pearson is low across features or spearman rank correlation is much higher then choosing trees is better.
+
+Non-linear relationship exists signal: Spearman score > Pearson score
+
+
+Non-linear shifts:
+
+attendance_rate vs longest_inactivity_gap_days: r = -0.64 
+-> p = -0.82 shifted cause by heavy right-skewed
+
+gpa_score_trend vs missed_submission_count: r = -0.26 
+-> p = -0.45 shifted cause by accumulate GPA gpa_score_trend
+
+lms_engagement_score vs missed_submission_count: strengthens from r = -0.38 to p = -0.5
+
+stress_level_3class vs burnout_score: strengthens from r = 0.29 to 0.34 
+-> shifted cause by curved acceleration at higher burnout levels
+
+
+- Data skewing actually matters because it makes the non-linear computing values be higher or lower
+on those range of values instead of linear (so it preserves the spikes in data distribution).
+
+
+stress_level_3class = 1 only exists in 3 of the 6 sources, because the other sources are binary-encoded
+(only containing class 0 and 2 as 0s and 1s)
+
+=> keeping source_dataset as a feature is therefore essential so model knows 1 is structurally impossible
+
+
+
+
+
+
+
+
+
