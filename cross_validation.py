@@ -1,15 +1,29 @@
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 
 
 DEFAULT_SCORING = {
-    'f1_macro': 'f1_macro',
-    'f1_weighted': 'f1_weighted',
     'accuracy': 'accuracy',
-    'balanced_acc': 'balanced_accuracy',
-    'roc_auc_ovr': 'roc_auc_ovr_weighted',
+    'f1_macro': 'f1_macro',
+    'roc_auc': 'roc_auc_ovr_weighted',
 }
+
+
+def build_stratified_cv_splits(
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    n_splits: int = 5,
+    random_state: int = 42,
+) -> list[tuple]:
+    """Create StratifiedKFold splits preserving source_dataset and target proportions."""
+    if 'source_dataset' in X_train.columns:
+        strat_target = X_train['source_dataset'].astype(str) + '_' + y_train.astype(str)
+    else:
+        strat_target = y_train
+
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    return list(skf.split(X_train, strat_target))
 
 
 def evaluate_models_cv(
@@ -26,15 +40,12 @@ def evaluate_models_cv(
     stratification and returns a ranked comparison DataFrame.
     """
     scoring = scoring or DEFAULT_SCORING
-
-    # Preserve both source_dataset and stress_level_3class proportions in every fold
-    if 'source_dataset' in X_train.columns:
-        strat_target = X_train['source_dataset'].astype(str) + '_' + y_train.astype(str)
-    else:
-        strat_target = y_train
-
-    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
-    cv_splits = list(skf.split(X_train, strat_target))
+    cv_splits = build_stratified_cv_splits(
+        X_train=X_train,
+        y_train=y_train,
+        n_splits=n_splits,
+        random_state=random_state,
+    )
 
     results = []
     for name, pipeline in pipelines.items():
@@ -64,3 +75,36 @@ def evaluate_models_cv(
         .reset_index(drop=True)
     )
     return leaderboard
+
+
+def tune_pipeline_cv(
+    pipeline: Pipeline,
+    param_distributions: dict[str, list],
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    n_iter: int = 8,
+    n_splits: int = 5,
+    scoring: str = 'f1_macro',
+    n_jobs: int = 1,
+    random_state: int = 42,
+) -> RandomizedSearchCV:
+    """Tune a pipeline using RandomizedSearchCV with joint stratified CV splits."""
+    cv_splits = build_stratified_cv_splits(
+        X_train=X_train,
+        y_train=y_train,
+        n_splits=n_splits,
+        random_state=random_state,
+    )
+    search = RandomizedSearchCV(
+        estimator=pipeline,
+        param_distributions=param_distributions,
+        n_iter=n_iter,
+        scoring=scoring,
+        cv=cv_splits,
+        n_jobs=n_jobs,
+        random_state=random_state,
+        refit=True,
+        verbose=1,
+    )
+    search.fit(X_train, y_train)
+    return search
