@@ -1,14 +1,6 @@
+from hyperparameter_tuning import HIST_GRADIENT_BOOSTING_PARAM_DISTRIBUTIONS
 from model_pipelines import build_hist_gradient_boosting_pipeline
 from pipeline_runner import run_single_pipeline
-
-HIST_GRADIENT_BOOSTING_PARAM_DISTRIBUTIONS = {
-    'classifier__learning_rate': [0.03, 0.05, 0.08, 0.1, 0.15],
-    'classifier__max_iter': [200, 300, 400, 500],
-    'classifier__max_leaf_nodes': [31, 63, 127],
-    'classifier__max_depth': [None, 8, 12, 16],
-    'classifier__min_samples_leaf': [20, 50, 100],
-    'classifier__l2_regularization': [0.0, 0.1, 1.0, 5.0],
-}
 
 
 def main(
@@ -33,4 +25,4 @@ def main(
 
 
 if __name__ == '__main__':
-    main()
+    main(run_visualizations=False, sample_frac=0.05, evaluate_holdout=False)

@@ -2,8 +2,9 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.pipeline import Pipeline
 
-from cross_validation import evaluate_models_cv, tune_pipeline_cv
+from cross_validation import evaluate_models_cv
 from data_split import load_and_split_data
+from hyperparameter_tuning import tune_pipeline_cv
 from visualize_data import generate_all_visualizations
 
 

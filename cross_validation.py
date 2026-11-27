@@ -1,5 +1,5 @@
 import pandas as pd
-from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 
 
@@ -75,36 +75,3 @@ def evaluate_models_cv(
         .reset_index(drop=True)
     )
     return leaderboard
-
-
-def tune_pipeline_cv(
-    pipeline: Pipeline,
-    param_distributions: dict[str, list],
-    X_train: pd.DataFrame,
-    y_train: pd.Series,
-    n_iter: int = 8,
-    n_splits: int = 5,
-    scoring: str = 'f1_macro',
-    n_jobs: int = 1,
-    random_state: int = 42,
-) -> RandomizedSearchCV:
-    """Tune a pipeline using RandomizedSearchCV with joint stratified CV splits."""
-    cv_splits = build_stratified_cv_splits(
-        X_train=X_train,
-        y_train=y_train,
-        n_splits=n_splits,
-        random_state=random_state,
-    )
-    search = RandomizedSearchCV(
-        estimator=pipeline,
-        param_distributions=param_distributions,
-        n_iter=n_iter,
-        scoring=scoring,
-        cv=cv_splits,
-        n_jobs=n_jobs,
-        random_state=random_state,
-        refit=True,
-        verbose=1,
-    )
-    search.fit(X_train, y_train)
-    return search
