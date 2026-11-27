@@ -31,7 +31,7 @@ def load_and_split_data(
         X, y, test_size=test_size, random_state=random_state, stratify=strat_key
     )
 
-    # Optional stratified training subsample for fast prototyping
+    
     if sample_frac is not None and 0.0 < sample_frac < 1.0:
         train_strat = X_train['source_dataset'].astype(str) + '_' + y_train.astype(str)
         X_train, _, y_train, _ = train_test_split(
