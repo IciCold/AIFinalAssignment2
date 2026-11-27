@@ -49,7 +49,6 @@ def build_model_pipelines(random_state: int = 42) -> dict[str, Pipeline]:
             (
                 'classifier',
                 HistGradientBoostingClassifier(
-                    categorical_features=[0],
                     max_iter=300,
                     learning_rate=0.08,
                     random_state=random_state,

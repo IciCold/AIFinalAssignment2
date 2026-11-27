@@ -2,29 +2,23 @@ import numpy as np
 from sklearn.compose import ColumnTransformer, make_column_selector
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import (
-    OneHotEncoder,
-    OrdinalEncoder,
-    PowerTransformer,
-    RobustScaler,
-)
+from sklearn.preprocessing import PowerTransformer, RobustScaler
 
-CAT_COLS = ['source_dataset']
 SKEWED_COLS = ['longest_inactivity_gap_days', 'missed_submissions_count', 'prior_attempts']
 
 
 def build_preprocessor(model_family: str = 'linear') -> ColumnTransformer:
+    """
+    Build a source-agnostic preprocessor.
+    source_dataset is dropped via remainder='drop'; unmeasured constants masked
+    as NaN are imputed from measured values with missingness indicators added.
+    """
     if model_family == 'tree':
         return ColumnTransformer(
             transformers=[
                 (
-                    'cat',
-                    OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1),
-                    CAT_COLS,
-                ),
-                (
                     'num',
-                    SimpleImputer(strategy='median'),
+                    SimpleImputer(strategy='median', add_indicator=True),
                     make_column_selector(dtype_include=np.number),
                 ),
             ],
@@ -36,14 +30,9 @@ def build_preprocessor(model_family: str = 'linear') -> ColumnTransformer:
     return ColumnTransformer(
         transformers=[
             (
-                'cat',
-                OneHotEncoder(drop='first', handle_unknown='ignore', sparse_output=False),
-                CAT_COLS,
-            ),
-            (
                 'skewed',
                 Pipeline([
-                    ('imputer', SimpleImputer(strategy='median')),
+                    ('imputer', SimpleImputer(strategy='median', add_indicator=True)),
                     ('power', PowerTransformer(method='yeo-johnson')),
                     ('scaler', RobustScaler()),
                 ]),
@@ -52,7 +41,7 @@ def build_preprocessor(model_family: str = 'linear') -> ColumnTransformer:
             (
                 'num',
                 Pipeline([
-                    ('imputer', SimpleImputer(strategy='median')),
+                    ('imputer', SimpleImputer(strategy='median', add_indicator=True)),
                     ('scaler', RobustScaler()),
                 ]),
                 make_column_selector(dtype_include=np.number, pattern=non_skewed_pattern),

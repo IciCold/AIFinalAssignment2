@@ -11,7 +11,7 @@ TARGET_COL = 'stress_level_3class'
 
 
 def load_and_split_data(
-    filepath: str,
+    filepath: str = 'data/final_student_dataset.csv',
     test_size: float = 0.2,
     sample_frac: float | None = None,
     random_state: int = 42,
