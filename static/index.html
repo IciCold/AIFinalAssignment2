@@ -602,15 +602,6 @@
     <section id="tab-single" class="tab-panel active">
       <div class="grid-single">
         <div class="card">
-          <div class="card-header">
-            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <button type="button" class="btn btn-preset-low" data-preset="low">Mẫu: Thấp (low)</button>
-              <button type="button" class="btn btn-preset-mod" data-preset="moderate">Mẫu: Trung bình (moderate)</button>
-              <button type="button" class="btn btn-preset-high" data-preset="high">Mẫu: Cao (high)</button>
-              <button type="button" id="resetMedianBtn" class="btn">Mặc định (Median)</button>
-            </div>
-          </div>
-
           <form id="singleForm">
             <div id="featureGroupsContainer">
               <p style="color: var(--muted); font-size: 0.9rem;">Đang tải danh sách 33 thuộc tính từ <code>/api/features</code>...</p>
@@ -784,11 +775,6 @@
             <div>
               <h2 class="card-title">Ngày: <span id="selectedDateLabel" style="color: var(--primary);">—</span></h2>
               <p style="font-size: 0.78rem; color: var(--muted);">Kéo thanh trượt các thuộc tính rồi bấm Lưu &amp; Dự đoán</p>
-            </div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-preset-low cal-preset" data-cal-preset="low">Thấp</button>
-              <button type="button" class="btn btn-preset-mod cal-preset" data-cal-preset="moderate">TB</button>
-              <button type="button" class="btn btn-preset-high cal-preset" data-cal-preset="high">Cao</button>
             </div>
           </div>
 
@@ -1071,7 +1057,8 @@
       btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
     });
 
-    document.getElementById("resetMedianBtn").addEventListener("click", fillDefaults);
+    const resetBtn = document.getElementById("resetMedianBtn");
+    if (resetBtn) resetBtn.addEventListener("click", fillDefaults);
 
     // KHU 2: Excel & Dashboard
     const fileInput = document.getElementById("excelFileInput");
