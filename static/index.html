@@ -866,7 +866,9 @@
 
   <script>
     const API_BASE_URL = window.location.protocol.startsWith("http")
-      ? window.location.origin
+      ? (window.location.hostname.endsWith(".vercel.app")
+          ? "https://stress-api-deploy.onrender.com"
+          : window.location.origin)
       : "http://127.0.0.1:8000";
 
     let featuresMeta = [];

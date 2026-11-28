@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY feature_engineering.py preprocessing.py student_stress_predictor.joblib ./
 COPY api/ ./api/
+COPY static/ ./static/
 
 EXPOSE 7860
 
