@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Dự Đoán Sớm Stress Sinh Viên</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --low: #10b981;
+      --low-bg: #ecfdf5;
+      --low-text: #047857;
+      --mod: #f59e0b;
+      --mod-bg: #fffbeb;
+      --mod-text: #b45309;
+      --high: #ef4444;
+      --high-bg: #fef2f2;
+      --high-text: #b91c1c;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.1), 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f1f5f9 45%, #ecfeff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px 18px 56px;
+    }
+
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* Top Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.86rem; color: var(--muted); }
+
+    .api-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .api-bar label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+
+    .api-bar input {
+      width: 240px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .status-pill.online { background: var(--low-bg); color: var(--low-text); }
+    .status-pill.online .status-dot { background: var(--low); }
+    .status-pill.offline { background: var(--high-bg); color: var(--high-text); }
+    .status-pill.offline .status-dot { background: var(--high); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.5);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Layout */
+    .grid-single {
+      display: grid;
+      grid-template-columns: 1.45fr 0.85fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .grid-single { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card-title { font-size: 1.05rem; font-weight: 800; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.55);
+    }
+
+    .btn-primary:hover:not(:disabled) { color: #fff; background: linear-gradient(135deg, #4338ca, #4f46e5); }
+
+    .btn-preset-low:hover { border-color: var(--low); color: var(--low-text); background: var(--low-bg); }
+    .btn-preset-mod:hover { border-color: var(--mod); color: var(--mod-text); background: var(--mod-bg); }
+    .btn-preset-high:hover { border-color: var(--high); color: var(--high-text); background: var(--high-bg); }
+
+    /* Feature Groups */
+    .group-block { margin-bottom: 20px; }
+
+    .group-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 760px) { .fields-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 500px) { .fields-grid { grid-template-columns: 1fr; } }
+
+    .field-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .field-item:focus-within {
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .field-item.is-quick {
+      border-color: #c7d2fe;
+      background: #f5f7ff;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+
+    .field-input:focus { border-color: var(--primary); }
+
+    /* Result Card */
+    .sticky-card { position: sticky; top: 20px; }
+
+    .hero-box {
+      text-align: center;
+      padding: 20px 16px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .hero-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stress-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .hero-sub { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+
+    .prob-list { display: flex; flex-direction: column; gap: 14px; }
+
+    .prob-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .prob-track {
+      height: 11px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Khu 2: Excel & Dashboard */
+    .upload-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1.5px dashed #cbd5e1;
+      margin-bottom: 20px;
+    }
+
+    .upload-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .file-input-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .file-input-label:hover { border-color: var(--primary); color: var(--primary); }
+
+    .file-name { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 860px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .chart-box { height: 280px; position: relative; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 460px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      text-align: left;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      padding: 11px 14px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr:hover { background: #f8fafc; }
+
+    .pill-sm {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--high-bg);
+      border: 1px solid #fecaca;
+      color: var(--high-text);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .error-banner.show { display: block; }
+
+    /* Khu 3: Calendar & Weekly/Monthly Tracker */
+    .cal-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 980px) { .cal-layout { grid-template-columns: 1fr; } }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .cal-weekdays, .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .cal-weekdays div {
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 6px;
+    }
+
+    .cal-day {
+      min-height: 76px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+    }
+
+    .cal-day:hover { border-color: var(--primary); background: #fff; }
+    .cal-day.selected { border: 2px solid var(--primary); background: var(--primary-soft); }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+
+    .cal-day-num { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .cal-day-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slider-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 560px) { .slider-list { grid-template-columns: 1fr; } }
+
+    .slider-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .slider-val { font-weight: 800; color: var(--primary); }
+    .slider-card input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .advice-box {
+      border-radius: 14px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      margin-top: 16px;
+    }
+    .advice-box h4 { font-size: 0.94rem; font-weight: 800; margin-bottom: 8px; }
+    .advice-box ul { padding-left: 18px; font-size: 0.85rem; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <div>
+          <h1>Student Early Stress Detection</h1>
+          <p>Dự đoán sớm mức độ căng thẳng sinh viên (0: Thấp · 1: Trung bình · 2: Cao)</p>
+        </div>
+      </div>
+
+      <div class="api-bar">
+        <div id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">Đang kiểm tra...</span>
+        </div>
+        <a id="docsLink" class="btn" href="/docs" target="_blank" rel="noopener">/docs ↗</a>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="single">Khu 1 — Dự đoán 1 sinh viên</button>
+      <button type="button" class="tab-btn" data-tab="batch">Khu 2 — Upload file Excel &amp; Dashboard</button>
+      <button type="button" class="tab-btn" data-tab="calendar">Khu 3 — Nhật ký Lịch &amp; Theo dõi Tuần/Tháng</button>
+    </div>
+
+    <!-- KHU 1: DỰ ĐOÁN 1 SINH VIÊN -->
+    <section id="tab-single" class="tab-panel active">
+      <div class="grid-single">
+        <div class="card">
+          <div class="card-header">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <button type="button" class="btn btn-preset-low" data-preset="low">Mẫu: Thấp (low)</button>
+              <button type="button" class="btn btn-preset-mod" data-preset="moderate">Mẫu: Trung bình (moderate)</button>
+              <button type="button" class="btn btn-preset-high" data-preset="high">Mẫu: Cao (high)</button>
+              <button type="button" id="resetMedianBtn" class="btn">Mặc định (Median)</button>
+            </div>
+          </div>
+
+          <form id="singleForm">
+            <div id="featureGroupsContainer">
+              <p style="color: var(--muted); font-size: 0.9rem;">Đang tải danh sách 33 thuộc tính từ <code>/api/features</code>...</p>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <button type="submit" id="predictBtn" class="btn btn-primary">Dự đoán mức Stress</button>
+              <span style="font-size: 0.8rem; color: var(--muted);">Lưu ý: GPA &amp; Chuyên cần dùng thang <strong>0–100</strong>.</span>
+            </div>
+            <div id="singleError" class="error-banner"></div>
+          </form>
+        </div>
+
+        <aside class="card sticky-card">
+          <div class="card-header" style="margin-bottom: 14px;">
+            <h2 class="card-title">Kết quả dự đoán</h2>
+          </div>
+
+          <div class="hero-box">
+            <div class="hero-kicker">Nhãn mức độ Stress</div>
+            <div id="stressBadge" class="stress-badge">Chưa dự đoán</div>
+            <div id="stressConf" class="hero-sub">Nhấn "Dự đoán mức Stress" hoặc chọn mẫu nhanh</div>
+          </div>
+
+          <div class="prob-list">
+            <div>
+              <div class="prob-top">
+                <span>0: Thấp (Low)</span>
+                <span id="prob0Text">0.0%</span>
+              </div>
+              <div class="prob-track"><div id="prob0Bar" class="prob-fill" style="background: var(--low);"></div></div>
+            </div>
+
+            <div>
+              <div class="prob-top">
+                <span>1: Trung bình (Moderate)</span>
+                <span id="prob1Text">0.0%</span>
+              </div>
+              <div class="prob-track"><div id="prob1Bar" class="prob-fill" style="background: var(--mod);"></div></div>
+            </div>
+
+            <div>
+              <div class="prob-top">
+                <span>2: Cao (High)</span>
+                <span id="prob2Text">0.0%</span>
+              </div>
+              <div class="prob-track"><div id="prob2Bar" class="prob-fill" style="background: var(--high);"></div></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- KHU 2: UPLOAD EXCEL & DASHBOARD -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Upload danh sách sinh viên (.xlsx / .csv)</h2>
+          <a id="templateBtn" class="btn" href="/api/template/excel" download>Tải file Excel mẫu</a>
+        </div>
+
+        <div class="upload-toolbar">
+          <div class="upload-left">
+            <label class="file-input-label" for="excelFileInput">
+              <span>Chọn file .xlsx / .csv</span>
+            </label>
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" style="display: none;" />
+            <span id="selectedFileName" class="file-name">Chưa chọn file nào</span>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="uploadPredictBtn" class="btn btn-primary" disabled>Phân tích &amp; Dự đoán</button>
+            <button type="button" id="exportExcelBtn" class="btn" disabled>Xuất Excel kết quả</button>
+          </div>
+        </div>
+
+        <div id="batchError" class="error-banner" style="margin-bottom: 16px;"></div>
+
+        <div id="dashboardContent" style="display: none;">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng số sinh viên</div>
+              <div id="kpiTotal" class="kpi-val">0</div>
+              <div id="kpiFilename" class="kpi-sub">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">0: Thấp (Low)</div>
+              <div id="kpiLow" class="kpi-val" style="color: var(--low-text);">0</div>
+              <div id="kpiLowPct" class="kpi-sub">0%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">1: Trung bình (Moderate)</div>
+              <div id="kpiMod" class="kpi-val" style="color: var(--mod-text);">0</div>
+              <div id="kpiModPct" class="kpi-sub">0%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">2: Cao (High)</div>
+              <div id="kpiHigh" class="kpi-val" style="color: var(--high-text);">0</div>
+              <div id="kpiHighPct" class="kpi-sub">0%</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card" style="box-shadow: none;">
+              <h3 class="card-title" style="margin-bottom: 12px;">Biểu đồ cột — Số lượng theo mức Stress</h3>
+              <div class="chart-box"><canvas id="barChart"></canvas></div>
+            </div>
+            <div class="card" style="box-shadow: none;">
+              <h3 class="card-title" style="margin-bottom: 12px;">Biểu đồ tròn — Tỷ lệ 3 mức Stress</h3>
+              <div class="chart-box"><canvas id="pieChart"></canvas></div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
+            <h3 class="card-title">Bảng kết quả từng sinh viên</h3>
+            <select id="filterClass" class="field-input" style="width: auto; min-width: 180px;">
+              <option value="all">Tất cả mức Stress</option>
+              <option value="0">0: Thấp (Low)</option>
+              <option value="1">1: Trung bình (Moderate)</option>
+              <option value="2">2: Cao (High)</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dòng</th>
+                  <th>Mã SV</th>
+                  <th>Mức Stress</th>
+                  <th>Độ tin cậy</th>
+                  <th>P(Thấp)</th>
+                  <th>P(Trung bình)</th>
+                  <th>P(Cao)</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU 3: NHẬT KÝ LỊCH & THỐNG KÊ TUẦN / THÁNG -->
+    <section id="tab-calendar" class="tab-panel">
+      <div class="cal-layout">
+        <!-- Trái: Lịch tháng -->
+        <div class="card">
+          <div class="cal-nav">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" id="calPrevBtn" class="btn">‹</button>
+              <h2 id="calMonthTitle" class="card-title" style="min-width: 150px; text-align: center;">Tháng --/----</h2>
+              <button type="button" id="calNextBtn" class="btn">›</button>
+              <button type="button" id="calTodayBtn" class="btn">Hôm nay</button>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="seedWeekBtn" class="btn">Tạo mẫu 7 ngày</button>
+              <button type="button" id="clearCalBtn" class="btn">Xóa lịch</button>
+            </div>
+          </div>
+
+          <div class="cal-weekdays">
+            <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+          </div>
+          <div id="calDaysGrid" class="cal-days"></div>
+        </div>
+
+        <!-- Phải: Kéo thả thuộc tính cho ngày đang chọn -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom: 12px;">
+            <div>
+              <h2 class="card-title">Ngày: <span id="selectedDateLabel" style="color: var(--primary);">—</span></h2>
+              <p style="font-size: 0.78rem; color: var(--muted);">Kéo thanh trượt các thuộc tính rồi bấm Lưu &amp; Dự đoán</p>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-preset-low cal-preset" data-cal-preset="low">Thấp</button>
+              <button type="button" class="btn btn-preset-mod cal-preset" data-cal-preset="moderate">TB</button>
+              <button type="button" class="btn btn-preset-high cal-preset" data-cal-preset="high">Cao</button>
+            </div>
+          </div>
+
+          <div id="calSlidersContainer" class="slider-list"></div>
+
+          <details id="calAdvancedDetails" style="margin-bottom: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); padding: 10px 12px;">
+            <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--text);">23 thuộc tính nâng cao (tùy chọn)</summary>
+            <div id="calAdvancedContainer" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px;"></div>
+          </details>
+
+          <button type="button" id="saveDayBtn" class="btn btn-primary" style="width: 100%;">Lưu &amp; Dự đoán ngày này</button>
+          <div id="calError" class="error-banner"></div>
+
+          <div id="dayAdviceBox" class="advice-box" style="display: none;">
+            <h4 id="dayAdviceTitle">Kết quả &amp; Lời khuyên</h4>
+            <ul id="dayAdviceList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thống kê Tuần / Tháng -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Thống kê &amp; Xu hướng theo Tuần / Tháng</h2>
+            <p id="statsRangeLabel" style="font-size: 0.8rem; color: var(--muted);">Đang xem dữ liệu...</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="modeWeekBtn" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.82rem;">Theo Tuần (7 ngày)</button>
+            <button type="button" id="modeMonthBtn" class="btn">Theo Tháng</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Số ngày đã ghi nhận</div>
+            <div id="calKpiDays" class="kpi-val">0</div>
+            <div class="kpi-sub">ngày có dự đoán</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">0: Thấp</div>
+            <div id="calKpiLow" class="kpi-val" style="color: var(--low-text);">0</div>
+            <div id="calKpiLowPct" class="kpi-sub">0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">1: Trung bình</div>
+            <div id="calKpiMod" class="kpi-val" style="color: var(--mod-text);">0</div>
+            <div id="calKpiModPct" class="kpi-sub">0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">2: Cao</div>
+            <div id="calKpiHigh" class="kpi-val" style="color: var(--high-text);">0</div>
+            <div id="calKpiHighPct" class="kpi-sub">0%</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card" style="box-shadow: none;">
+            <h3 class="card-title" style="margin-bottom: 12px;">Diễn biến mức Stress theo ngày</h3>
+            <div class="chart-box"><canvas id="calTrendChart"></canvas></div>
+          </div>
+          <div class="card" style="box-shadow: none;">
+            <h3 class="card-title" style="margin-bottom: 12px;">Tỷ lệ 3 mức độ</h3>
+            <div class="chart-box"><canvas id="calPieChart"></canvas></div>
+          </div>
+        </div>
+
+        <div id="periodAdviceBox" class="advice-box">
+          <h4 id="periodAdviceTitle">Nhận xét &amp; Lời khuyên tổng hợp</h4>
+          <ul id="periodAdviceList"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE_URL = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
+
+    let featuresMeta = [];
+    let presetsData = {};
+    let batchResultsCache = [];
+    let barChartInstance = null;
+    let pieChartInstance = null;
+
+    const CLASS_META = {
+      0: { text: "0: Thấp (Low)", bg: "var(--low-bg)", color: "var(--low-text)" },
+      1: { text: "1: Trung bình (Moderate)", bg: "var(--mod-bg)", color: "var(--mod-text)" },
+      2: { text: "2: Cao (High)", bg: "var(--high-bg)", color: "var(--high-text)" },
+    };
+
+    function getApiUrl() {
+      return API_BASE_URL.replace(/\/+$/, "");
+    }
+
+    function syncLinks() {
+      const base = getApiUrl();
+      document.getElementById("docsLink").href = `${base}/docs`;
+      document.getElementById("templateBtn").href = `${base}/api/template/excel`;
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    async function checkHealthAndLoadFeatures() {
+      syncLinks();
+      const base = getApiUrl();
+      const pill = document.getElementById("statusPill");
+      const statusText = document.getElementById("statusText");
+
+      try {
+        const [healthRes, featRes] = await Promise.all([
+          fetch(`${base}/api/health`),
+          fetch(`${base}/api/features`),
+        ]);
+        if (!healthRes.ok || !featRes.ok) throw new Error("Không kết nối được API");
+
+        const health = await healthRes.json();
+        const featData = await featRes.json();
+
+        pill.className = "status-pill online";
+        statusText.textContent = `Online · ${health.model_type || "Model Ready"}`;
+
+        featuresMeta = featData.features || [];
+        presetsData = featData.presets || {};
+        renderFeatureForm();
+        const calLogs = loadCalLogs();
+        renderCalAdvancedFields(calLogs[selectedDateStr]?.inputs || null);
+      } catch (err) {
+        pill.className = "status-pill offline";
+        statusText.textContent = "Offline";
+        document.getElementById("featureGroupsContainer").innerHTML =
+          `<p style="color: var(--high-text); font-weight: 600;">Không thể tải <code>/api/features</code> từ ${base}. Hãy kiểm tra server FastAPI.</p>`;
+      }
+    }
+
+    function getFieldBounds(name) {
+      if (name === "age") return { min: 10, max: 100, step: 1 };
+      if (name === "sleep_hours_per_day") return { min: 0, max: 24, step: 0.1 };
+      if (name.endsWith("_flag") || ["international_student", "first_generation", "scholarship_holder", "tuition_up_to_date", "extracurricular_participation", "at_risk"].includes(name)) {
+        return { min: 0, max: 1, step: 1 };
+      }
+      if (["pass_rate", "lms_active_days_ratio"].includes(name)) return { min: 0, max: 1, step: 0.01 };
+      if (["gpa_score_avg", "attendance_rate", "admission_grade", "prior_qualification_grade", "first_assessment_score", "final_score_pct", "lms_engagement_score"].includes(name)) {
+        return { min: 0, max: 100, step: 0.1 };
+      }
+      return { min: null, max: null, step: "any" };
+    }
+
+    function renderFeatureForm() {
+      const container = document.getElementById("featureGroupsContainer");
+      const groupsOrder = [];
+      const byGroup = {};
+
+      for (const f of featuresMeta) {
+        if (!byGroup[f.group]) {
+          byGroup[f.group] = [];
+          groupsOrder.push(f.group);
+        }
+        byGroup[f.group].push(f);
+      }
+
+      container.innerHTML = groupsOrder
+        .map((groupName) => {
+          const itemsHtml = byGroup[groupName]
+            .map((f) => {
+              const bounds = getFieldBounds(f.name);
+              const minAttr = bounds.min !== null ? `min="${bounds.min}"` : "";
+              const maxAttr = bounds.max !== null ? `max="${bounds.max}"` : "";
+              const defaultVal = f.median_default !== null && f.median_default !== undefined ? f.median_default : "";
+              return `
+                <div class="field-item ${f.is_quick_form ? "is-quick" : ""}">
+                  <label class="field-label" for="feat_${f.name}" title="${f.name}">${f.label_vi}</label>
+                  <input class="field-input" type="number" id="feat_${f.name}" name="${f.name}" value="${defaultVal}" step="${bounds.step}" ${minAttr} ${maxAttr} />
+                </div>
+              `;
+            })
+            .join("");
+
+          return `
+            <div class="group-block">
+              <div class="group-title">${groupName} (${byGroup[groupName].length})</div>
+              <div class="fields-grid">${itemsHtml}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function fillDefaults() {
+      for (const f of featuresMeta) {
+        const el = document.getElementById(`feat_${f.name}`);
+        if (el) el.value = f.median_default ?? "";
+      }
+    }
+
+    function applyPreset(level) {
+      const preset = presetsData[level];
+      if (!preset || !preset.features) return;
+      fillDefaults();
+      for (const [key, val] of Object.entries(preset.features)) {
+        const el = document.getElementById(`feat_${key}`);
+        if (el) el.value = val;
+      }
+      submitSinglePrediction();
+    }
+
+    function collectSinglePayload() {
+      const payload = {};
+      for (const f of featuresMeta) {
+        const el = document.getElementById(`feat_${f.name}`);
+        if (!el || el.value === "") continue;
+        const num = parseFloat(el.value);
+        if (!Number.isNaN(num)) payload[f.name] = num;
+      }
+      return payload;
+    }
+
+    function renderSingleResult(data) {
+      const meta = CLASS_META[data.predicted_class] || CLASS_META[1];
+      const badge = document.getElementById("stressBadge");
+      badge.textContent = meta.text;
+      badge.style.background = meta.bg;
+      badge.style.color = meta.color;
+
+      document.getElementById("stressConf").textContent =
+        `Độ tin cậy: ${(data.confidence * 100).toFixed(1)}% · Đã nhập ${data.provided_features_count}/33 thuộc tính`;
+
+      const p0 = (data.probabilities["0"] || 0) * 100;
+      const p1 = (data.probabilities["1"] || 0) * 100;
+      const p2 = (data.probabilities["2"] || 0) * 100;
+
+      document.getElementById("prob0Text").textContent = `${p0.toFixed(1)}%`;
+      document.getElementById("prob0Bar").style.width = `${p0.toFixed(1)}%`;
+      document.getElementById("prob1Text").textContent = `${p1.toFixed(1)}%`;
+      document.getElementById("prob1Bar").style.width = `${p1.toFixed(1)}%`;
+      document.getElementById("prob2Text").textContent = `${p2.toFixed(1)}%`;
+      document.getElementById("prob2Bar").style.width = `${p2.toFixed(1)}%`;
+    }
+
+    async function submitSinglePrediction() {
+      const errEl = document.getElementById("singleError");
+      const btn = document.getElementById("predictBtn");
+      errEl.classList.remove("show");
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${getApiUrl()}/api/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectSinglePayload()),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : "Dự đoán thất bại");
+        renderSingleResult(data);
+      } catch (err) {
+        errEl.textContent = "Lỗi: " + err.message;
+        errEl.classList.add("show");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("singleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitSinglePrediction();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    document.getElementById("resetMedianBtn").addEventListener("click", fillDefaults);
+
+    // KHU 2: Excel & Dashboard
+    const fileInput = document.getElementById("excelFileInput");
+    const uploadBtn = document.getElementById("uploadPredictBtn");
+    const exportBtn = document.getElementById("exportExcelBtn");
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      document.getElementById("selectedFileName").textContent = file ? file.name : "Chưa chọn file nào";
+      uploadBtn.disabled = !file;
+      exportBtn.disabled = !file;
+    });
+
+    function renderCharts(summary) {
+      const ordered = [0, 1, 2].map((id) => summary.find((s) => s.class_id === id) || { class_id: id, count: 0, percentage: 0 });
+      const labels = ["0: Thấp", "1: Trung bình", "2: Cao"];
+      const counts = ordered.map((s) => s.count);
+      const colors = ["#10b981", "#f59e0b", "#ef4444"];
+
+      if (typeof Chart === "undefined") return;
+
+      if (barChartInstance) barChartInstance.destroy();
+      barChartInstance = new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ label: "Số sinh viên", data: counts, backgroundColor: colors, borderRadius: 8 }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+
+      if (pieChartInstance) pieChartInstance.destroy();
+      pieChartInstance = new Chart(document.getElementById("pieChart"), {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{ data: counts, backgroundColor: colors, borderWidth: 2, borderColor: "#ffffff" }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
+    }
+
+    function renderBatchTable() {
+      const filterVal = document.getElementById("filterClass").value;
+      const rows = filterVal === "all"
+        ? batchResultsCache
+        : batchResultsCache.filter((r) => String(r.predicted_class) === filterVal);
+
+      const tbody = document.getElementById("resultsTableBody");
+      tbody.innerHTML = rows
+        .map((r) => {
+          const meta = CLASS_META[r.predicted_class] || CLASS_META[1];
+          return `
+            <tr>
+              <td>${r.row_index}</td>
+              <td>${r.student_id || "—"}</td>
+              <td><span class="pill-sm" style="background: ${meta.bg}; color: ${meta.color};">${meta.text}</span></td>
+              <td><strong>${(r.confidence * 100).toFixed(1)}%</strong></td>
+              <td>${((r.probabilities["0"] || 0) * 100).toFixed(1)}%</td>
+              <td>${((r.probabilities["1"] || 0) * 100).toFixed(1)}%</td>
+              <td>${((r.probabilities["2"] || 0) * 100).toFixed(1)}%</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    uploadBtn.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const errEl = document.getElementById("batchError");
+      errEl.classList.remove("show");
+      uploadBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch(`${getApiUrl()}/api/predict/excel`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Không thể xử lý file");
+
+        document.getElementById("dashboardContent").style.display = "block";
+        document.getElementById("kpiTotal").textContent = data.total_rows;
+        document.getElementById("kpiFilename").textContent = data.filename;
+
+        const mapSum = {};
+        for (const item of data.summary) mapSum[item.class_id] = item;
+
+        const s0 = mapSum[0] || { count: 0, percentage: 0 };
+        const s1 = mapSum[1] || { count: 0, percentage: 0 };
+        const s2 = mapSum[2] || { count: 0, percentage: 0 };
+
+        document.getElementById("kpiLow").textContent = s0.count;
+        document.getElementById("kpiLowPct").textContent = `${s0.percentage.toFixed(1)}%`;
+        document.getElementById("kpiMod").textContent = s1.count;
+        document.getElementById("kpiModPct").textContent = `${s1.percentage.toFixed(1)}%`;
+        document.getElementById("kpiHigh").textContent = s2.count;
+        document.getElementById("kpiHighPct").textContent = `${s2.percentage.toFixed(1)}%`;
+
+        renderCharts(data.summary);
+        batchResultsCache = data.results || [];
+        renderBatchTable();
+      } catch (err) {
+        errEl.textContent = "Lỗi: " + err.message;
+        errEl.classList.add("show");
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("filterClass").addEventListener("change", renderBatchTable);
+
+    exportBtn.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const errEl = document.getElementById("batchError");
+      errEl.classList.remove("show");
+      exportBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch(`${getApiUrl()}/api/predict/excel?return_file=true`, {
+          method: "POST",
+          body: formData,
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.detail || "Xuất Excel thất bại");
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "student_stress_predictions.xlsx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        errEl.textContent = "Lỗi xuất file: " + err.message;
+        errEl.classList.add("show");
+      } finally {
+        exportBtn.disabled = false;
+      }
+    });
+
+    // KHU 3: Nhật ký Lịch & Theo dõi Tuần/Tháng
+    const CAL_STORAGE_KEY = "student_stress_calendar_logs_v1";
+    const CAL_SLIDERS = [
+      { name: "anxiety_score", label: "Điểm lo âu (0–10)", min: 0, max: 10, step: 0.5, def: 5.0 },
+      { name: "depression_score", label: "Điểm trầm cảm (0–10)", min: 0, max: 10, step: 0.5, def: 4.5 },
+      { name: "burnout_score", label: "Điểm kiệt sức (0–10)", min: 0, max: 10, step: 0.5, def: 4.5 },
+      { name: "academic_pressure_score", label: "Áp lực học tập (0–10)", min: 0, max: 10, step: 0.5, def: 5.5 },
+      { name: "sleep_hours_per_day", label: "Giờ ngủ / ngày", min: 3, max: 12, step: 0.5, def: 7.0 },
+      { name: "study_hours_per_week", label: "Giờ tự học / tuần", min: 2, max: 50, step: 1, def: 22 },
+      { name: "gpa_score_avg", label: "GPA (0–100)", min: 0, max: 100, step: 1, def: 70 },
+      { name: "attendance_rate", label: "Chuyên cần (0–100%)", min: 0, max: 100, step: 1, def: 80 },
+      { name: "missed_submissions_count", label: "Bài tập bỏ lỡ", min: 0, max: 15, step: 1, def: 0 },
+      { name: "social_support_score", label: "Hỗ trợ xã hội (0–10)", min: 0, max: 10, step: 0.5, def: 6.5 },
+    ];
+
+    const ADVICE_BY_CLASS = {
+      0: [
+        "Mức Stress Thấp (0): Trạng thái tâm lý và nhịp độ học tập đang rất ổn định.",
+        "Duy trì thói quen ngủ đủ giấc (7–8 giờ/ngày) và lịch học đều đặn hiện tại.",
+        "Có thể tham gia thêm hoạt động ngoại khóa hoặc hỗ trợ bạn bè cùng nhóm.",
+      ],
+      1: [
+        "Mức Stress Trung bình (1): Đã xuất hiện dấu hiệu áp lực nhẹ, cần điều chỉnh sớm để tránh chuyển sang mức Cao.",
+        "Chia nhỏ khối lượng bài tập theo từng ngày và ưu tiên hoàn thành các bài sắp hết hạn trước.",
+        "Dành 30 phút vận động nhẹ hoặc nghỉ ngơi không màn hình trước khi ngủ.",
+      ],
+      2: [
+        "Mức Stress Cao (2): Cảnh báo căng thẳng cao — cần giảm tải và ưu tiên phục hồi ngay.",
+        "Ngủ tối thiểu 7 tiếng/đêm, tránh thức khuya dồn bài liên tục nhiều ngày.",
+        "Chủ động trao đổi với giảng viên, cố vấn học tập hoặc bạn bè/gia đình để được hỗ trợ chia sẻ áp lực.",
+      ],
+    };
+
+    let calViewDate = new Date();
+    let selectedDateStr = formatDateISO(new Date());
+    let statsMode = "week"; // "week" | "month"
+    let calTrendChart = null;
+    let calPieChart = null;
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function loadCalLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(CAL_STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveCalLogs(logs) {
+      localStorage.setItem(CAL_STORAGE_KEY, JSON.stringify(logs));
+    }
+
+    function renderCalSliders(values = null) {
+      const container = document.getElementById("calSlidersContainer");
+      container.innerHTML = CAL_SLIDERS.map((s) => {
+        const val = values && values[s.name] !== undefined ? values[s.name] : s.def;
+        return `
+          <div class="slider-card">
+            <div class="slider-top">
+              <span>${s.label}</span>
+              <span class="slider-val" id="cal_val_${s.name}">${val}</span>
+            </div>
+            <input type="range" id="cal_slider_${s.name}" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}" />
+          </div>
+        `;
+      }).join("");
+
+      for (const s of CAL_SLIDERS) {
+        const input = document.getElementById(`cal_slider_${s.name}`);
+        const valEl = document.getElementById(`cal_val_${s.name}`);
+        input.addEventListener("input", () => {
+          valEl.textContent = input.value;
+        });
+      }
+      renderCalAdvancedFields(values);
+    }
+
+    function renderCalAdvancedFields(values = null) {
+      const advContainer = document.getElementById("calAdvancedContainer");
+      if (!advContainer) return;
+      if (!featuresMeta.length) {
+        advContainer.innerHTML = `<p style="font-size: 0.78rem; color: var(--muted); grid-column: 1 / -1;">Đang tải danh sách thuộc tính...</p>`;
+        return;
+      }
+      const sliderNames = new Set(CAL_SLIDERS.map((s) => s.name));
+      const remaining = featuresMeta.filter((f) => !sliderNames.has(f.name));
+
+      advContainer.innerHTML = remaining
+        .map((f) => {
+          const val = values && values[f.name] !== undefined
+            ? values[f.name]
+            : (f.median_default !== null && f.median_default !== undefined ? f.median_default : "");
+          const bounds = getFieldBounds(f.name);
+          const minAttr = bounds.min !== null ? `min="${bounds.min}"` : "";
+          const maxAttr = bounds.max !== null ? `max="${bounds.max}"` : "";
+          return `
+            <div>
+              <label class="field-label" for="cal_adv_${f.name}" style="font-size: 0.74rem; margin-bottom: 4px;">${f.label_vi}</label>
+              <input class="field-input" type="number" id="cal_adv_${f.name}" value="${val}" step="${bounds.step}" ${minAttr} ${maxAttr} style="padding: 6px 8px; font-size: 0.82rem;" />
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function getCalSliderPayload() {
+      const payload = {};
+      for (const s of CAL_SLIDERS) {
+        payload[s.name] = parseFloat(document.getElementById(`cal_slider_${s.name}`).value);
+      }
+      const sliderNames = new Set(CAL_SLIDERS.map((s) => s.name));
+      for (const f of featuresMeta) {
+        if (sliderNames.has(f.name)) continue;
+        const el = document.getElementById(`cal_adv_${f.name}`);
+        if (el && el.value !== "") {
+          const num = parseFloat(el.value);
+          if (!Number.isNaN(num)) payload[f.name] = num;
+        }
+      }
+      return payload;
+    }
+
+    function renderDayAdvice(entry) {
+      const box = document.getElementById("dayAdviceBox");
+      if (!entry) {
+        box.style.display = "none";
+        return;
+      }
+      const meta = CLASS_META[entry.predicted_class] || CLASS_META[1];
+      box.style.display = "block";
+      box.style.background = meta.bg;
+      document.getElementById("dayAdviceTitle").innerHTML =
+        `<span style="color:${meta.color};">${meta.text}</span> · Độ tin cậy ${(entry.confidence * 100).toFixed(1)}%`;
+
+      const tips = [...(ADVICE_BY_CLASS[entry.predicted_class] || [])];
+      if (entry.inputs?.sleep_hours_per_day < 6) {
+        tips.push("Lưu ý riêng: Giờ ngủ đang dưới 6 tiếng/ngày — hãy ưu tiên ngủ bù tối nay.");
+      }
+      if (entry.inputs?.missed_submissions_count >= 3) {
+        tips.push("Lưu ý riêng: Số bài tập bỏ lỡ cao — lập danh sách ưu tiên nộp bù từng môn.");
+      }
+      document.getElementById("dayAdviceList").innerHTML = tips.map((t) => `<li>${t}</li>`).join("");
+    }
+
+    function selectCalDate(dateStr) {
+      selectedDateStr = dateStr;
+      document.getElementById("selectedDateLabel").textContent = dateStr;
+      const logs = loadCalLogs();
+      const entry = logs[dateStr];
+      renderCalSliders(entry ? entry.inputs : null);
+      renderDayAdvice(entry || null);
+      renderCalendarGrid();
+      renderPeriodStats();
+    }
+
+    function renderCalendarGrid() {
+      const year = calViewDate.getFullYear();
+      const month = calViewDate.getMonth();
+      document.getElementById("calMonthTitle").textContent = `Tháng ${month + 1}/${year}`;
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const logs = loadCalLogs();
+
+      let html = "";
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="cal-day empty"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const entry = logs[dateStr];
+        const isSelected = dateStr === selectedDateStr ? "selected" : "";
+
+        let tagHtml = `<span style="font-size:0.68rem;color:var(--muted);">Chưa ghi</span>`;
+        if (entry) {
+          const meta = CLASS_META[entry.predicted_class] || CLASS_META[1];
+          const shortLabel = entry.predicted_class === 0 ? "Thấp" : entry.predicted_class === 1 ? "TB" : "Cao";
+          tagHtml = `<span class="cal-day-tag" style="background:${meta.bg};color:${meta.color};">${shortLabel} · ${(entry.confidence * 100).toFixed(0)}%</span>`;
+        }
+
+        html += `
+          <div class="cal-day ${isSelected}" data-date="${dateStr}">
+            <div class="cal-day-num">${d}</div>
+            ${tagHtml}
+          </div>
+        `;
+      }
+
+      const grid = document.getElementById("calDaysGrid");
+      grid.innerHTML = html;
+      grid.querySelectorAll(".cal-day[data-date]").forEach((cell) => {
+        cell.addEventListener("click", () => selectCalDate(cell.dataset.date));
+      });
+    }
+
+    function getTargetDatesForStats() {
+      const dates = [];
+      if (statsMode === "week") {
+        // 7 days ending on selectedDateStr
+        const end = new Date(selectedDateStr + "T00:00:00");
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(end);
+          d.setDate(end.getDate() - i);
+          dates.push(formatDateISO(d));
+        }
+        document.getElementById("statsRangeLabel").textContent = `7 ngày gần nhất kết thúc vào ${selectedDateStr}`;
+      } else {
+        const year = calViewDate.getFullYear();
+        const month = calViewDate.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          dates.push(`${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+        }
+        document.getElementById("statsRangeLabel").textContent = `Toàn bộ Tháng ${month + 1}/${year}`;
+      }
+      return dates;
+    }
+
+    function renderPeriodStats() {
+      const logs = loadCalLogs();
+      const targetDates = getTargetDatesForStats();
+      const entries = targetDates.map((dt) => ({ date: dt, data: logs[dt] || null }));
+      const recorded = entries.filter((e) => e.data !== null);
+
+      const counts = { 0: 0, 1: 0, 2: 0 };
+      for (const item of recorded) counts[item.data.predicted_class]++;
+
+      const total = recorded.length;
+      const pct = (c) => (total ? ((c / total) * 100).toFixed(1) + "%" : "0%");
+
+      document.getElementById("calKpiDays").textContent = total;
+      document.getElementById("calKpiLow").textContent = counts[0];
+      document.getElementById("calKpiLowPct").textContent = pct(counts[0]);
+      document.getElementById("calKpiMod").textContent = counts[1];
+      document.getElementById("calKpiModPct").textContent = pct(counts[1]);
+      document.getElementById("calKpiHigh").textContent = counts[2];
+      document.getElementById("calKpiHighPct").textContent = pct(counts[2]);
+
+      if (typeof Chart !== "undefined") {
+        if (calTrendChart) calTrendChart.destroy();
+        calTrendChart = new Chart(document.getElementById("calTrendChart"), {
+          type: "line",
+          data: {
+            labels: entries.map((e) => e.date.slice(5)),
+            datasets: [{
+              label: "Mức Stress (0: Thấp, 1: TB, 2: Cao)",
+              data: entries.map((e) => (e.data ? e.data.predicted_class : null)),
+              borderColor: "#4f46e5",
+              backgroundColor: "rgba(79,70,229,0.12)",
+              spanGaps: true,
+              tension: 0.25,
+              pointRadius: 5,
+              pointBackgroundColor: entries.map((e) =>
+                !e.data ? "#cbd5e1" : e.data.predicted_class === 0 ? "#10b981" : e.data.predicted_class === 1 ? "#f59e0b" : "#ef4444"
+              ),
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 0,
+                max: 2,
+                ticks: {
+                  stepSize: 1,
+                  callback: (v) => (v === 0 ? "0: Thấp" : v === 1 ? "1: TB" : "2: Cao"),
+                },
+              },
+            },
+          },
+        });
+
+        if (calPieChart) calPieChart.destroy();
+        calPieChart = new Chart(document.getElementById("calPieChart"), {
+          type: "doughnut",
+          data: {
+            labels: ["0: Thấp", "1: Trung bình", "2: Cao"],
+            datasets: [{ data: [counts[0], counts[1], counts[2]], backgroundColor: ["#10b981", "#f59e0b", "#ef4444"], borderWidth: 2, borderColor: "#fff" }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+        });
+      }
+
+      const periodList = document.getElementById("periodAdviceList");
+      if (total === 0) {
+        periodList.innerHTML = `<li>Chưa có dữ liệu trong khoảng thời gian này. Hãy chọn ngày trên lịch (hoặc bấm <strong>Tạo mẫu 7 ngày</strong>) để xem thống kê và lời khuyên.</li>`;
+        return;
+      }
+
+      const dominantClass = counts[2] >= counts[1] && counts[2] >= counts[0] ? 2 : counts[1] >= counts[0] ? 1 : 0;
+      const adviceItems = [
+        `Trong <strong>${total} ngày</strong> đã ghi nhận: <strong>${counts[0]}</strong> ngày Thấp, <strong>${counts[1]}</strong> ngày Trung bình, <strong>${counts[2]}</strong> ngày Cao.`,
+        ...ADVICE_BY_CLASS[dominantClass],
+      ];
+      periodList.innerHTML = adviceItems.map((t) => `<li>${t}</li>`).join("");
+    }
+
+    document.getElementById("saveDayBtn").addEventListener("click", async () => {
+      const errEl = document.getElementById("calError");
+      const btn = document.getElementById("saveDayBtn");
+      errEl.classList.remove("show");
+      btn.disabled = true;
+
+      try {
+        const inputs = getCalSliderPayload();
+        const res = await fetch(`${getApiUrl()}/api/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(inputs),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Không thể dự đoán");
+
+        const logs = loadCalLogs();
+        logs[selectedDateStr] = {
+          inputs,
+          predicted_class: data.predicted_class,
+          stress_label_vi: data.stress_label_vi,
+          confidence: data.confidence,
+          probabilities: data.probabilities,
+        };
+        saveCalLogs(logs);
+        renderDayAdvice(logs[selectedDateStr]);
+        renderCalendarGrid();
+        renderPeriodStats();
+      } catch (err) {
+        errEl.textContent = "Lỗi: " + err.message;
+        errEl.classList.add("show");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".cal-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = presetsData[btn.dataset.calPreset]?.features;
+        if (!preset) return;
+        renderCalSliders(preset);
+      });
+    });
+
+    document.getElementById("seedWeekBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("seedWeekBtn");
+      btn.disabled = true;
+      const sampleSequence = ["low", "low", "moderate", "moderate", "high", "moderate", "low"];
+      const end = new Date(selectedDateStr + "T00:00:00");
+      const logs = loadCalLogs();
+
+      try {
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(end);
+          d.setDate(end.getDate() - (6 - i));
+          const dtStr = formatDateISO(d);
+          const preset = presetsData[sampleSequence[i]]?.features || {};
+          const inputs = {};
+          for (const s of CAL_SLIDERS) {
+            inputs[s.name] = preset[s.name] !== undefined ? preset[s.name] : s.def;
+          }
+          const res = await fetch(`${getApiUrl()}/api/predict`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(inputs),
+          });
+          if (res.ok) {
+            const pred = await res.json();
+            logs[dtStr] = {
+              inputs,
+              predicted_class: pred.predicted_class,
+              stress_label_vi: pred.stress_label_vi,
+              confidence: pred.confidence,
+              probabilities: pred.probabilities,
+            };
+          }
+        }
+        saveCalLogs(logs);
+        selectCalDate(selectedDateStr);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("clearCalBtn").addEventListener("click", () => {
+      localStorage.removeItem(CAL_STORAGE_KEY);
+      selectCalDate(selectedDateStr);
+    });
+
+    document.getElementById("calPrevBtn").addEventListener("click", () => {
+      calViewDate.setMonth(calViewDate.getMonth() - 1);
+      renderCalendarGrid();
+      renderPeriodStats();
+    });
+
+    document.getElementById("calNextBtn").addEventListener("click", () => {
+      calViewDate.setMonth(calViewDate.getMonth() + 1);
+      renderCalendarGrid();
+      renderPeriodStats();
+    });
+
+    document.getElementById("calTodayBtn").addEventListener("click", () => {
+      calViewDate = new Date();
+      selectCalDate(formatDateISO(new Date()));
+    });
+
+    document.getElementById("modeWeekBtn").addEventListener("click", () => {
+      statsMode = "week";
+      document.getElementById("modeWeekBtn").className = "btn btn-primary";
+      document.getElementById("modeWeekBtn").style.padding = "8px 14px";
+      document.getElementById("modeWeekBtn").style.fontSize = "0.82rem";
+      document.getElementById("modeMonthBtn").className = "btn";
+      renderPeriodStats();
+    });
+
+    document.getElementById("modeMonthBtn").addEventListener("click", () => {
+      statsMode = "month";
+      document.getElementById("modeMonthBtn").className = "btn btn-primary";
+      document.getElementById("modeMonthBtn").style.padding = "8px 14px";
+      document.getElementById("modeMonthBtn").style.fontSize = "0.82rem";
+      document.getElementById("modeWeekBtn").className = "btn";
+      renderPeriodStats();
+    });
+
+    selectCalDate(selectedDateStr);
+    checkHealthAndLoadFeatures();
+  </script>
+</body>
+</html>
