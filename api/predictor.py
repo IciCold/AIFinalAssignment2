@@ -228,7 +228,7 @@ def _to_float_or_nan(val: Any) -> float:
         return float("nan") if val is None else float(int(val))
     try:
         fval = float(val)
-        return float("nan") if math.isnan(fval) else fval
+        return fval if math.isfinite(fval) else float("nan")
     except (TypeError, ValueError):
         return float("nan")
 
@@ -254,6 +254,8 @@ def _normalize_record(raw: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
     }
     for feat in NUMERIC_FEATURES:
         cleaned[feat] = _to_float_or_nan(norm_map.get(feat))
+    if not math.isnan(cleaned["study_load"]) and cleaned["study_load"] < 0.0:
+        cleaned["study_load"] = float("nan")
     return cleaned, student_id
 
 

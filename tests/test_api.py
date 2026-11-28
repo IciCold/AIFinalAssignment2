@@ -10,6 +10,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from api.main import app
+from api.schemas import FEATURE_SPECS
 
 
 def test_root_and_health():
@@ -152,3 +153,48 @@ def test_csv_upload_and_invalid_upload():
             files={"file": ("notes.txt", b"hello", "text/plain")},
         )
         assert bad_res.status_code == 400
+
+
+def test_boundary_values_and_out_of_bounds():
+    with TestClient(app) as client:
+        min_payload = {k: v[1] for k, v in FEATURE_SPECS.items()}
+        r_min = client.post("/api/predict", json=min_payload)
+        assert r_min.status_code == 200
+
+        max_payload = {k: v[2] for k, v in FEATURE_SPECS.items()}
+        r_max = client.post("/api/predict", json=max_payload)
+        assert r_max.status_code == 200
+
+        out_of_bounds_cases = [
+            {"anxiety_score": -0.1},
+            {"anxiety_score": 10.1},
+            {"gpa_score_avg": -1.0},
+            {"gpa_score_avg": 100.1},
+            {"pass_rate": -0.01},
+            {"pass_rate": 1.01},
+            {"gender_encoded": 3},
+            {"academic_pressure_score": 11},
+            {"missed_submissions_count": 21},
+            {"age": 14},
+            {"socioeconomic_deprivation_index": 0.5},
+        ]
+        for payload in out_of_bounds_cases:
+            res = client.post("/api/predict", json=payload)
+            assert res.status_code == 422, f"Expected 422 for {payload}, got {res.status_code}"
+
+        edge_csv = (
+            b"student_id,study_load,engagement_trend,submission_lateness_days,missed_submissions_count\n"
+            b"EDGE1,-1,inf,-236,20\n"
+            b"EDGE2,0,-10,187,0\n"
+        )
+        csv_res = client.post(
+            "/api/predict/excel",
+            files={"file": ("edge_cases.csv", edge_csv, "text/csv")},
+        )
+        assert csv_res.status_code == 200
+        assert csv_res.json()["total_rows"] == 2
+
+        dash_res = client.get("/dashboard")
+        assert dash_res.status_code == 200
+        assert 'name: "academic_pressure_score"' in dash_res.text
+        assert "step: 1, def: 6" in dash_res.text
