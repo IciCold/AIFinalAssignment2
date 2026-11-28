@@ -1,5 +1,41 @@
 from typing import Any
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
+
+FEATURE_SPECS: dict[str, tuple[str, float, float, float, int]] = {
+    "age": ("discrete", 15.0, 70.0, 1.0, 0),
+    "gender_encoded": ("discrete", 0.0, 2.0, 1.0, 0),
+    "disability_flag": ("binary", 0.0, 1.0, 1.0, 0),
+    "international_student": ("binary", 0.0, 1.0, 1.0, 0),
+    "first_generation": ("binary", 0.0, 1.0, 1.0, 0),
+    "socioeconomic_deprivation_index": ("continuous", 1.0, 10.0, 0.1, 1),
+    "scholarship_holder": ("binary", 0.0, 1.0, 1.0, 0),
+    "tuition_up_to_date": ("binary", 0.0, 1.0, 1.0, 0),
+    "admission_grade": ("continuous", 0.0, 100.0, 0.1, 1),
+    "prior_qualification_grade": ("continuous", 0.0, 100.0, 0.1, 1),
+    "prior_attempts": ("discrete", 0.0, 6.0, 1.0, 0),
+    "gpa_score_avg": ("continuous", 0.0, 100.0, 0.1, 1),
+    "gpa_score_trend": ("continuous", -90.0, 99.0, 0.1, 1),
+    "pass_rate": ("continuous", 0.0, 1.0, 0.01, 2),
+    "first_assessment_score": ("continuous", 0.0, 100.0, 0.1, 1),
+    "study_hours_per_week": ("continuous", 2.0, 50.0, 0.1, 1),
+    "study_load": ("discrete", 1.0, 131.0, 1.0, 0),
+    "attendance_rate": ("continuous", 0.0, 100.0, 0.1, 1),
+    "lms_engagement_score": ("continuous", 0.0, 100.0, 0.1, 1),
+    "lms_active_days_ratio": ("continuous", 0.0, 1.0, 0.01, 2),
+    "engagement_trend": ("continuous", -5.0, 10.0, 0.1, 1),
+    "longest_inactivity_gap_days": ("discrete", 0.0, 236.0, 1.0, 0),
+    "submission_lateness_days": ("continuous", -236.0, 187.0, 0.1, 1),
+    "missed_submissions_count": ("discrete", 0.0, 20.0, 1.0, 0),
+    "anxiety_score": ("continuous", 0.0, 10.0, 0.1, 1),
+    "depression_score": ("continuous", 0.0, 10.0, 0.1, 1),
+    "burnout_score": ("continuous", 0.0, 10.0, 0.1, 1),
+    "sleep_hours_per_day": ("continuous", 4.0, 10.0, 0.1, 1),
+    "social_support_score": ("continuous", 0.0, 10.0, 0.1, 1),
+    "academic_pressure_score": ("discrete", 0.0, 10.0, 1.0, 0),
+    "extracurricular_participation": ("binary", 0.0, 1.0, 1.0, 0),
+    "at_risk": ("binary", 0.0, 1.0, 1.0, 0),
+    "final_score_pct": ("continuous", 0.0, 100.0, 0.1, 1),
+}
 
 
 class StudentFeaturesInput(BaseModel):
@@ -60,6 +96,22 @@ class StudentFeaturesInput(BaseModel):
     academic_pressure_score: float | None = Field(default=None, description="Điểm áp lực học tập (thang 0–10)", examples=[4.0])
     extracurricular_participation: float | None = Field(default=None, ge=0, description="Tham gia ngoại khóa (0/1)", examples=[1])
 
+    @model_validator(mode="after")
+    def validate_precision_and_types(self) -> "StudentFeaturesInput":
+        for field_name, (val_type, _, _, _, max_dec) in FEATURE_SPECS.items():
+            val = getattr(self, field_name, None)
+            if val is None:
+                continue
+            if val_type == "binary" and val not in (0.0, 1.0):
+                raise ValueError(f"'{field_name}' là biến nhị phân, chỉ nhận giá trị 0 hoặc 1.")
+            if val_type == "discrete" and abs(val - round(val)) > 1e-6:
+                raise ValueError(f"'{field_name}' là giá trị rời rạc, chỉ nhận số nguyên.")
+            if val_type == "continuous" and abs(val - round(val, max_dec)) > 1e-6:
+                raise ValueError(
+                    f"'{field_name}' chỉ chấp nhận tối đa {max_dec} chữ số sau dấu phẩy."
+                )
+        return self
+
 
 class PredictionResponse(BaseModel):
     predicted_class: int = Field(..., description="Nhãn dự đoán: 0 (Thấp), 1 (Trung bình), 2 (Cao)")
@@ -115,6 +167,7 @@ class FeatureMeta(BaseModel):
     min_value: float
     max_value: float
     step: float
+    max_decimals: int
     median_default: float | None
     is_quick_form: bool
 

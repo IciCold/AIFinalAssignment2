@@ -37,7 +37,15 @@ def test_features_metadata_and_presets():
         assert len(data["quick_form_features"]) == 10
         assert set(data["presets"].keys()) == {"low", "moderate", "high"}
         first_feat = data["features"][0]
-        assert {"value_type", "min_value", "max_value", "step"}.issubset(first_feat.keys())
+        assert {"value_type", "min_value", "max_value", "step", "max_decimals"}.issubset(first_feat.keys())
+
+        median_payload = {
+            f["name"]: f["median_default"]
+            for f in data["features"]
+            if f["median_default"] is not None
+        }
+        med_res = client.post("/api/predict", json=median_payload)
+        assert med_res.status_code == 200
 
         for level, expected_class in [("low", 0), ("moderate", 1), ("high", 2)]:
             preset_features = data["presets"][level]["features"]
@@ -74,6 +82,18 @@ def test_predict_partial_and_empty_json():
         empty_data = empty_res.json()
         assert empty_data["provided_features_count"] == 0
         assert empty_data["imputed_features_count"] == 33
+
+        ok_dec = client.post("/api/predict", json={"anxiety_score": 6.7, "pass_rate": 0.85})
+        assert ok_dec.status_code == 200
+
+        bad_dec = client.post("/api/predict", json={"anxiety_score": 6.67})
+        assert bad_dec.status_code == 422
+
+        bad_disc = client.post("/api/predict", json={"academic_pressure_score": 5.5})
+        assert bad_disc.status_code == 422
+
+        bad_missed = client.post("/api/predict", json={"missed_submissions_count": 1.5})
+        assert bad_missed.status_code == 422
 
 
 def test_excel_template_and_batch_predictions():

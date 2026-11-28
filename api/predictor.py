@@ -9,6 +9,8 @@ import joblib.numpy_pickle as np_pkl
 import numpy as np
 import openpyxl
 
+from api.schemas import FEATURE_SPECS
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -108,42 +110,6 @@ FEATURE_METADATA: dict[str, tuple[str, str]] = {
     "extracurricular_participation": ("Tâm lý & Sinh hoạt", "Tham gia ngoại khóa (0/1)"),
     "at_risk": ("Học tập & LMS", "Cảnh báo nguy cơ học vụ (0/1)"),
     "final_score_pct": ("Học tập & LMS", "Điểm tổng kết (0–100%)"),
-}
-
-FEATURE_SPECS: dict[str, tuple[str, float, float, float]] = {
-    "age": ("discrete", 15.0, 70.0, 1.0),
-    "gender_encoded": ("discrete", 0.0, 2.0, 1.0),
-    "disability_flag": ("binary", 0.0, 1.0, 1.0),
-    "international_student": ("binary", 0.0, 1.0, 1.0),
-    "first_generation": ("binary", 0.0, 1.0, 1.0),
-    "socioeconomic_deprivation_index": ("continuous", 1.0, 10.0, 0.25),
-    "scholarship_holder": ("binary", 0.0, 1.0, 1.0),
-    "tuition_up_to_date": ("binary", 0.0, 1.0, 1.0),
-    "admission_grade": ("continuous", 2.75, 100.0, 0.01),
-    "prior_qualification_grade": ("continuous", 0.0, 100.0, 0.01),
-    "prior_attempts": ("discrete", 0.0, 6.0, 1.0),
-    "gpa_score_avg": ("continuous", 0.0, 100.0, 0.1),
-    "gpa_score_trend": ("continuous", -90.0, 99.0, 0.1),
-    "pass_rate": ("continuous", 0.0, 1.0, 0.01),
-    "first_assessment_score": ("continuous", 0.0, 100.0, 0.01),
-    "study_hours_per_week": ("continuous", 2.0, 50.0, 0.1),
-    "study_load": ("discrete", 1.0, 131.0, 1.0),
-    "attendance_rate": ("continuous", 0.0, 100.0, 0.1),
-    "lms_engagement_score": ("continuous", 0.0, 100.0, 0.1),
-    "lms_active_days_ratio": ("continuous", 0.0, 1.0, 0.01),
-    "engagement_trend": ("continuous", -5.0, 10.0, 0.01),
-    "longest_inactivity_gap_days": ("discrete", 0.0, 236.0, 1.0),
-    "submission_lateness_days": ("continuous", -236.0, 187.0, 0.1),
-    "missed_submissions_count": ("discrete", 0.0, 20.0, 1.0),
-    "anxiety_score": ("continuous", 0.0, 10.0, 0.01),
-    "depression_score": ("continuous", 0.0, 10.0, 0.01),
-    "burnout_score": ("continuous", 0.0, 10.0, 0.01),
-    "sleep_hours_per_day": ("continuous", 4.0, 10.0, 0.1),
-    "social_support_score": ("continuous", 0.0, 10.0, 0.01),
-    "academic_pressure_score": ("discrete", 0.0, 10.0, 1.0),
-    "extracurricular_participation": ("binary", 0.0, 1.0, 1.0),
-    "at_risk": ("binary", 0.0, 1.0, 1.0),
-    "final_score_pct": ("continuous", 0.0, 100.0, 0.01),
 }
 
 PRESETS: dict[str, dict[str, Any]] = {
@@ -532,7 +498,14 @@ class StressPredictorService:
         features = []
         for feat in NUMERIC_FEATURES:
             group, label_vi = FEATURE_METADATA.get(feat, ("Khác", feat))
-            val_type, min_v, max_v, step_v = FEATURE_SPECS.get(feat, ("continuous", 0.0, 100.0, 0.1))
+            val_type, min_v, max_v, step_v, max_dec = FEATURE_SPECS.get(
+                feat, ("continuous", 0.0, 100.0, 0.1, 1)
+            )
+            raw_med = self._medians.get(feat)
+            if raw_med is not None:
+                med_val: float | None = float(int(round(raw_med))) if max_dec == 0 else round(float(raw_med), max_dec)
+            else:
+                med_val = None
             features.append(
                 {
                     "name": feat,
@@ -542,7 +515,8 @@ class StressPredictorService:
                     "min_value": min_v,
                     "max_value": max_v,
                     "step": step_v,
-                    "median_default": self._medians.get(feat),
+                    "max_decimals": max_dec,
+                    "median_default": med_val,
                     "is_quick_form": feat in QUICK_FORM_FEATURES,
                 }
             )
