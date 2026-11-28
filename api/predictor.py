@@ -78,7 +78,7 @@ STRESS_LABELS: dict[int, tuple[str, str]] = {
 
 # Temperature scaling factor (T > 1) to calibrate overconfident GBDT Softmax outputs
 # without changing argmax class predictions.
-PROBABILITY_TEMPERATURE: float = 3.0
+PROBABILITY_TEMPERATURE: float = 3.6
 
 FEATURE_METADATA: dict[str, tuple[str, str]] = {
     "age": ("Thông tin cá nhân", "Tuổi"),
