@@ -1336,6 +1336,11 @@
 
     function getCalSliderPayload() {
       const payload = {};
+      for (const f of featuresMeta) {
+        if (f.median_default !== null && f.median_default !== undefined) {
+          payload[f.name] = f.median_default;
+        }
+      }
       for (const s of CAL_SLIDERS) {
         payload[s.name] = parseFloat(document.getElementById(`cal_slider_${s.name}`).value);
       }
@@ -1587,6 +1592,11 @@
           const dtStr = formatDateISO(d);
           const preset = presetsData[sampleSequence[i]]?.features || {};
           const inputs = {};
+          for (const f of featuresMeta) {
+            if (f.median_default !== null && f.median_default !== undefined) {
+              inputs[f.name] = f.median_default;
+            }
+          }
           for (const s of CAL_SLIDERS) {
             inputs[s.name] = preset[s.name] !== undefined ? preset[s.name] : s.def;
           }
