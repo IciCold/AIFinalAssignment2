@@ -36,6 +36,8 @@ def test_features_metadata_and_presets():
         assert len(data["features"]) == 33
         assert len(data["quick_form_features"]) == 10
         assert set(data["presets"].keys()) == {"low", "moderate", "high"}
+        first_feat = data["features"][0]
+        assert {"value_type", "min_value", "max_value", "step"}.issubset(first_feat.keys())
 
         for level, expected_class in [("low", 0), ("moderate", 1), ("high", 2)]:
             preset_features = data["presets"][level]["features"]
@@ -55,15 +57,16 @@ def test_predict_partial_and_empty_json():
             "/api/predict",
             json={
                 "age": 20,
-                "gpa_score_avg": 2.4,
-                "missed_submission_count": 3,
+                "gpa_score_avg": 65.0,
+                "submission_lateness_days": -8.6,
+                "missed_submission_count": 20,
                 "anxiety_score": 7.5,
             },
         )
         assert partial_res.status_code == 200
         partial_data = partial_res.json()
-        assert partial_data["provided_features_count"] == 4
-        assert partial_data["imputed_features_count"] == 29
+        assert partial_data["provided_features_count"] == 5
+        assert partial_data["imputed_features_count"] == 28
         assert partial_data["predicted_class"] in (0, 1, 2)
 
         empty_res = client.post("/api/predict", json={})

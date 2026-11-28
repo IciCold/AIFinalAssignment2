@@ -42,7 +42,7 @@ class StudentFeaturesInput(BaseModel):
     lms_active_days_ratio: float | None = Field(default=None, description="Tỷ lệ số ngày hoạt động trên LMS (thang 0–1)", examples=[0.65])
     engagement_trend: float | None = Field(default=None, description="Xu hướng tương tác LMS", examples=[0.2])
     longest_inactivity_gap_days: float | None = Field(default=None, ge=0, description="Số ngày liên tiếp không hoạt động dài nhất", examples=[5.0])
-    submission_lateness_days: float | None = Field(default=None, ge=0, description="Số ngày nộp bài trễ", examples=[0.0])
+    submission_lateness_days: float | None = Field(default=None, description="Số ngày nộp bài trễ (âm = nộp sớm, dương = nộp trễ)", examples=[-1.5])
     missed_submissions_count: float | None = Field(
         default=None,
         ge=0,
@@ -111,6 +111,10 @@ class FeatureMeta(BaseModel):
     name: str
     group: str
     label_vi: str
+    value_type: str
+    min_value: float
+    max_value: float
+    step: float
     median_default: float | None
     is_quick_form: bool
 
