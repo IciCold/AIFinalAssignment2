@@ -266,6 +266,14 @@
       margin-bottom: 6px;
     }
 
+    .field-hint {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
     .field-input {
       width: 100%;
       padding: 7px 10px;
@@ -921,6 +929,56 @@
       }
     }
 
+    const DISCRETE_OPTIONS = {
+      gender_encoded: [
+        { value: 0, label: "0 — Nữ (Female)" },
+        { value: 1, label: "1 — Nam (Male)" },
+        { value: 2, label: "2 — Khác (Other)" },
+      ],
+      disability_flag: [
+        { value: 0, label: "0 — Không" },
+        { value: 1, label: "1 — Có" },
+      ],
+      international_student: [
+        { value: 0, label: "0 — Trong nước" },
+        { value: 1, label: "1 — Sinh viên quốc tế" },
+      ],
+      first_generation: [
+        { value: 0, label: "0 — Không" },
+        { value: 1, label: "1 — Thế hệ đầu ĐH" },
+      ],
+      scholarship_holder: [
+        { value: 0, label: "0 — Không có học bổng" },
+        { value: 1, label: "1 — Có học bổng" },
+      ],
+      tuition_up_to_date: [
+        { value: 0, label: "0 — Chưa đóng đủ" },
+        { value: 1, label: "1 — Đã đóng đủ" },
+      ],
+      extracurricular_participation: [
+        { value: 0, label: "0 — Không tham gia" },
+        { value: 1, label: "1 — Có tham gia" },
+      ],
+      at_risk: [
+        { value: 0, label: "0 — Bình thường" },
+        { value: 1, label: "1 — Có nguy cơ học vụ" },
+      ],
+    };
+
+    const FIELD_HINTS = {
+      socioeconomic_deprivation_index: "1 = Điều kiện rất tốt · 10 = Khó khăn nhất",
+      gpa_score_trend: "Âm = GPA giảm · 0 = Ổn định · Dương = GPA tăng",
+      pass_rate: "0.0 = Rớt hết · 1.0 = Qua 100% môn",
+      lms_active_days_ratio: "0.0 = Không vào LMS · 1.0 = Vào mỗi ngày",
+      engagement_trend: "Âm = Giảm tương tác · Dương = Tăng tương tác",
+      submission_lateness_days: "Số ngày nộp bài trễ trung bình",
+      anxiety_score: "0 = Không lo âu · 10 = Lo âu rất nặng",
+      depression_score: "0 = Bình thường · 10 = Trầm cảm nặng",
+      burnout_score: "0 = Khỏe khoắn · 10 = Kiệt sức hoàn toàn",
+      social_support_score: "0 = Thiếu hỗ trợ · 10 = Được hỗ trợ rất tốt",
+      academic_pressure_score: "0 = Không áp lực · 10 = Áp lực tối đa (số nguyên)",
+    };
+
     function getFieldBounds(name, meta = null) {
       if (meta && meta.min_value !== undefined && meta.max_value !== undefined) {
         const stepVal = meta.step ?? 1;
@@ -974,6 +1032,21 @@
               const minAttr = bounds.min !== null ? `min="${bounds.min}"` : "";
               const maxAttr = bounds.max !== null ? `max="${bounds.max}"` : "";
               const defaultVal = f.median_default !== null && f.median_default !== undefined ? f.median_default : "";
+              const hintHtml = FIELD_HINTS[f.name] ? `<span class="field-hint">${FIELD_HINTS[f.name]}</span>` : "";
+
+              if (DISCRETE_OPTIONS[f.name]) {
+                const optsHtml = DISCRETE_OPTIONS[f.name]
+                  .map((o) => `<option value="${o.value}" ${Number(defaultVal) === o.value ? "selected" : ""}>${o.label}</option>`)
+                  .join("");
+                return `
+                  <div class="field-item ${f.is_quick_form ? "is-quick" : ""}">
+                    <label class="field-label" for="feat_${f.name}" title="${f.name}">${f.label_vi}</label>
+                    <select class="field-input" id="feat_${f.name}" name="${f.name}">${optsHtml}</select>
+                    ${hintHtml}
+                  </div>
+                `;
+              }
+
               const sliderHtml = bounds.slider
                 ? `<input type="range" id="range_${f.name}" value="${defaultVal}" step="${bounds.step}" ${minAttr} ${maxAttr} style="width:100%;margin-top:8px;accent-color:var(--primary);cursor:pointer;" />`
                 : "";
@@ -984,6 +1057,7 @@
                     <input class="field-input" type="number" id="feat_${f.name}" name="${f.name}" value="${defaultVal}" step="${bounds.step}" ${minAttr} ${maxAttr} style="width:84px;text-align:right;padding:5px 8px;" />
                   </div>
                   ${sliderHtml}
+                  ${hintHtml}
                 </div>
               `;
             })
@@ -1324,6 +1398,7 @@
       const container = document.getElementById("calSlidersContainer");
       container.innerHTML = CAL_SLIDERS.map((s) => {
         const val = values && values[s.name] !== undefined ? values[s.name] : s.def;
+        const hintHtml = FIELD_HINTS[s.name] ? `<span class="field-hint">${FIELD_HINTS[s.name]}</span>` : "";
         return `
           <div class="slider-card">
             <div class="slider-top">
@@ -1331,6 +1406,7 @@
               <span class="slider-val" id="cal_val_${s.name}">${val}</span>
             </div>
             <input type="range" id="cal_slider_${s.name}" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}" />
+            ${hintHtml}
           </div>
         `;
       }).join("");
@@ -1363,6 +1439,21 @@
           const bounds = getFieldBounds(f.name, f);
           const minAttr = bounds.min !== null ? `min="${bounds.min}"` : "";
           const maxAttr = bounds.max !== null ? `max="${bounds.max}"` : "";
+          const hintHtml = FIELD_HINTS[f.name] ? `<span class="field-hint">${FIELD_HINTS[f.name]}</span>` : "";
+
+          if (DISCRETE_OPTIONS[f.name]) {
+            const optsHtml = DISCRETE_OPTIONS[f.name]
+              .map((o) => `<option value="${o.value}" ${Number(val) === o.value ? "selected" : ""}>${o.label}</option>`)
+              .join("");
+            return `
+              <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+                <label class="field-label" for="cal_adv_${f.name}" style="font-size: 0.74rem; margin-bottom: 4px;">${f.label_vi}</label>
+                <select class="field-input" id="cal_adv_${f.name}" style="padding:5px 6px;font-size:0.8rem;">${optsHtml}</select>
+                ${hintHtml}
+              </div>
+            `;
+          }
+
           const sliderHtml = bounds.slider
             ? `<input type="range" id="cal_adv_range_${f.name}" value="${val}" step="${bounds.step}" ${minAttr} ${maxAttr} style="width:100%;margin-top:6px;accent-color:var(--primary);cursor:pointer;" />`
             : "";
@@ -1373,6 +1464,7 @@
                 <input class="field-input" type="number" id="cal_adv_${f.name}" value="${val}" step="${bounds.step}" ${minAttr} ${maxAttr} style="width:74px;text-align:right;padding:4px 6px;font-size:0.8rem;" />
               </div>
               ${sliderHtml}
+              ${hintHtml}
             </div>
           `;
         })
