@@ -54,6 +54,7 @@ def test_features_metadata_and_presets():
             assert pred_res.status_code == 200
             pred_data = pred_res.json()
             assert abs(sum(pred_data["probabilities"].values()) - 1.0) < 1e-3
+            assert 0.5 < pred_data["confidence"] < 0.99
             assert pred_data["predicted_class"] == expected_class, (
                 f"Preset '{level}' predicted {pred_data['predicted_class']} instead of {expected_class} "
                 f"(probs={pred_data['probabilities']})"

@@ -76,6 +76,10 @@ STRESS_LABELS: dict[int, tuple[str, str]] = {
     2: ("High", "Cao"),
 }
 
+# Temperature scaling factor (T > 1) to calibrate overconfident GBDT Softmax outputs
+# without changing argmax class predictions.
+PROBABILITY_TEMPERATURE: float = 3.0
+
 FEATURE_METADATA: dict[str, tuple[str, str]] = {
     "age": ("Thông tin cá nhân", "Tuổi"),
     "gender_encoded": ("Thông tin cá nhân", "Giới tính (0/1/2)"),
@@ -405,10 +409,21 @@ class StressPredictorService:
         return preds, np.vstack(prob_rows)
 
     def _format_probabilities(self, probs_row: np.ndarray) -> tuple[dict[str, float], dict[str, float]]:
+        clipped = np.clip(np.asarray(probs_row, dtype=np.float64), 1e-5, 1.0)
+        logits = np.log(clipped) / PROBABILITY_TEMPERATURE
+        logits -= np.max(logits)
+        exp_logits = np.exp(logits)
+        cal_probs = exp_logits / exp_logits.sum()
+
+        rounded_vals = [round(float(p), 4) for p in cal_probs]
+        if rounded_vals:
+            max_idx = int(np.argmax(cal_probs))
+            other_sum = sum(v for i, v in enumerate(rounded_vals) if i != max_idx)
+            rounded_vals[max_idx] = round(max(0.0, 1.0 - other_sum), 4)
+
         prob_by_class: dict[str, float] = {}
         prob_named: dict[str, float] = {"low": 0.0, "moderate": 0.0, "high": 0.0}
-        for cls_id, prob in zip(self.classes, probs_row):
-            rounded = round(float(prob), 4)
+        for cls_id, rounded in zip(self.classes, rounded_vals):
             prob_by_class[str(cls_id)] = rounded
             en_label, _ = STRESS_LABELS.get(cls_id, (str(cls_id), str(cls_id)))
             prob_named[en_label.lower()] = rounded
