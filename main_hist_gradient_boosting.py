@@ -25,4 +25,4 @@ def main(
 
 
 if __name__ == '__main__':
-    main(run_visualizations=False, sample_frac=0.05, evaluate_holdout=False)
+    main(run_visualizations=False, sample_frac=1.0, evaluate_holdout=True)
