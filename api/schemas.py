@@ -45,11 +45,6 @@ class StudentFeaturesInput(BaseModel):
 
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
-    source_dataset: str | None = Field(
-        default=None,
-        description="Optional source dataset identifier (dropped by preprocessor; leave null for real-world inference).",
-    )
-
     # --- Demographics & Socioeconomic ---
     age: float | None = Field(default=None, description="Tuổi sinh viên (Age)", examples=[20])
     gender_encoded: float | None = Field(default=None, description="Giới tính đã mã hóa (0, 1, 2)", examples=[1])
